@@ -3,12 +3,12 @@ from app.game.engine import Game
 def test_game_initialization():
     juego = Game("sala-test-1")
     
-    # Probamos agregar jugadores
+    # try add players
     assert juego.add_player("Carlos") == True
     assert juego.add_player("Ana") == True
     assert juego.add_player("Juan") == True
     
-    # Verificamos estado inicial
+    # Try initial state
     estado = juego.get_state()
     assert estado["is_active"] == False
     assert len(estado["players_list"]) == 3
@@ -24,8 +24,8 @@ def test_start_game_deals_cards():
     assert juego.is_active == True
     
     estado = juego.get_state()
-    # Cada jugador debería tener 5 cartas iniciales
+    #Minimum of carts for player
     assert estado["hands_count"]["Carlos"] == 5
     assert estado["hands_count"]["Ana"] == 5
-    # Debería haber una carta en la mesa
+    # Minimum one cart on the desk
     assert estado["top_card"] is not None

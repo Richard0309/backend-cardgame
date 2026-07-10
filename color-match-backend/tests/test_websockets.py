@@ -4,14 +4,13 @@ from app.main import app  # Asegúrate de importar tu app principal
 client = TestClient(app)
 
 def test_websocket_connection_and_broadcast():
-    # Simula la conexión del primer jugador
+    # Conection for first player
     with client.websocket_connect("/ws/room/sala-123/Carlos") as websocket_carlos:
         
-        # Simula la conexión de un segundo jugador en la misma sala
+        # Conection of 2nd player
         with client.websocket_connect("/ws/room/sala-123/Ana") as websocket_ana:
             
-            # Como Ana entró segunda, el backend debió enviarle a Carlos un aviso
-            # Carlos lee el último mensaje que recibió
+            #Alert try
             data_carlos = websocket_carlos.receive_json()
             
             assert data_carlos["event"] == "player_joined"

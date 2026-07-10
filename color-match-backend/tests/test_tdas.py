@@ -18,7 +18,7 @@ def test_circular_queue_rotation():
     cola.enqueue_rear("A")
     cola.enqueue_rear("B")
     
-    # Rotación en sentido horario (como cuando pasa el turno normal)
+    # Normal rotation
     dato = cola.dequeue_front()
     cola.enqueue_rear(dato)
     
