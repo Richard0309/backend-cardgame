@@ -14,6 +14,7 @@ Allí se implementaron los TDAS en Python base. Este backend los integra en un s
 
 ```
 color-match-backend/
+├── requirements.txt                # Dependencias del proyecto
 ├── app/
 │   ├── main.py                     # Punto de entrada FastAPI
 │   ├── core/
@@ -31,7 +32,7 @@ color-match-backend/
 │   │   ├── deck_generator.py       # Generación aleatoria de cartas
 │   │   ├── card_logic.py           # Validación de jugadas
 │   │   ├── engine.py               # Motor del juego (Game)
-│   │   └── state.py                # Estado del juego (pendiente)
+│   │   └── state.py                # Gestión global de partidas activas
 │   ├── services/
 │   │   └── supabase_client.py      # Cliente Supabase (pendiente)
 │   └── websockets/
@@ -54,7 +55,8 @@ Las estructuras están implementadas desde cero con nodos enlazados, sin depende
 - **`Stack`** — Lista simplemente enlazada (LIFO). Usada para:
   - Pila de descarte (cartas jugadas en la mesa).
 
-- **`LinearQueue`** — Lista simplemente enlazada (FIFO). Definida pero aún no integrada (prevista para mazo de robo).
+- **`LinearQueue`** — Lista simplemente enlazada (FIFO). Usada como:
+  - Mazo de robo (`draw_pile`) del que los jugadores robán cartas.
 
 ---
 
@@ -64,11 +66,12 @@ Las estructuras están implementadas desde cero con nodos enlazados, sin depende
 - [FastAPI](https://fastapi.tiangolo.com/)
 - [Uvicorn](https://www.uvicorn.org/)
 - [pytest](https://docs.pytest.org/)
+- [httpx2](https://pypi.org/project/httpx2/) (para TestClient)
 
 Instalación:
 
 ```bash
-pip install fastapi uvicorn pytest websockets
+pip install -r requirements.txt
 ```
 
 ---
@@ -89,13 +92,13 @@ El servidor iniciará en `http://localhost:8000`.
 pytest tests/ -v
 ```
 
-Actualmente **54 tests** distribuidos en 4 archivos:
+Actualmente **60 tests** distribuidos en 4 archivos:
 
 | Archivo | Tests | Cobertura |
 |---|---|---|
 | `tests/test_card_logic.py` | 25 | `insert_card`, `find_card`, `remove_played_card`, `is_card_playable` (exacto, comodín, mismo valor, mismo color, incompatible), `is_draw_two`, `is_skip`, `is_wild_draw_four`, `is_wild`, `is_direction_reversed` |
 | `tests/test_tdas.py` | 3 | `CircularQueue` (enqueue, rotación), `Stack` (push/pop/peek) |
-| `tests/test_engine.py` | 18 | `add_player` (máximo, partida activa), `start_game` (éxito, sin jugadores), `rotate_turn` (normal, reversa), `draw_card` (válido, no turno, inactivo), `play_card` (válido, no turno, inactivo, no en mano, incompatible, reverse, skip, comodín, victoria), `get_state` |
+| `tests/test_engine.py` | 24 | `add_player` (máximo, partida activa), `start_game` (éxito, sin jugadores), `rotate_turn` (normal, reversa), `draw_card` (válido, no turno, inactivo), `play_card` (válido, no turno, inactivo, no en mano, incompatible, reverse, skip, comodín, victoria, +2, +4, +4 con cambio de color, +2 en reversa, draw pile vacío), `get_state` |
 | `tests/test_websockets.py` | 6 | Conexión y broadcast, sala llena, juego empezado rechaza, play/draw card vía WebSocket, desconexión |
 
 ---
@@ -141,13 +144,13 @@ Cada carta se representa como `"{tipo} {color}"`. Ejemplos:
 ## Estado del proyecto
 
 - [x] TDAs funcionales (CircularQueue, Stack, LinearQueue)
-- [x] Motor de juego completo (inicio, turnos, validación, robo, reverse, skip, comodín con cambio de color, victoria)
+- [x] Motor de juego completo (inicio, turnos, validación, robo, +2, +4, reverse, skip, comodín con cambio de color, victoria)
 - [x] Remover carta de la mano al jugarla
 - [x] Mazo de robo (draw pile) con generación dinámica
-- [x] Efectos especiales: reverse, skip, comodín con cambio de color
+- [x] Efectos especiales: +2, +4, reverse, skip, comodín con cambio de color
 - [x] WebSockets con broadcast en tiempo real (con soporte `skip` para excluir al emisor)
-- [x] Suite de tests (54 tests)
-- [ ] Efectos pendientes: +2, +4 (wild draw four)
+- [x] Gestión global de partidas activas (`state.py` con `get_game`, `create_game`, `delete_game`)
+- [x] Suite de tests (60 tests)
 - [ ] Persistencia con Supabase
 - [ ] Rutas HTTP REST
 - [ ] Autenticación

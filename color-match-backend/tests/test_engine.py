@@ -173,6 +173,114 @@ def test_play_card_win():
     assert estado.get("winner") == "Carlos"
     assert juego.is_active == False
 
+def test_play_card_draw_two():
+    juego = Game("test")
+    juego.add_player("A")
+    juego.add_player("B")
+    juego.add_player("C")
+    juego.start_game()
+    from app.game.card_logic import insert_card
+    juego.player_hands["A"] = type(juego.player_hands["A"])()
+    insert_card(juego.player_hands["A"], "+2 verde")
+    insert_card(juego.player_hands["A"], "05 verde")
+    juego.discard_pile = type(juego.discard_pile)()
+    juego.discard_pile.push("03 verde")
+    initial_b = juego.get_state()["hands_count"]["B"]
+    estado = juego.play_card("A", "+2 verde")
+    assert "error" not in estado
+    assert juego.get_state()["hands_count"]["B"] == initial_b + 2
+    assert juego.get_state()["current_turn"] == "C"
+
+def test_play_card_draw_two_skips_affected():
+    juego = Game("test")
+    juego.add_player("A")
+    juego.add_player("B")
+    juego.add_player("C")
+    juego.start_game()
+    from app.game.card_logic import insert_card
+    juego.player_hands["A"] = type(juego.player_hands["A"])()
+    insert_card(juego.player_hands["A"], "+2 rojo")
+    insert_card(juego.player_hands["A"], "05 rojo")
+    juego.discard_pile = type(juego.discard_pile)()
+    juego.discard_pile.push("05 rojo")
+    estado = juego.play_card("A", "+2 rojo")
+    assert "error" not in estado
+    assert juego.get_state()["current_turn"] == "C"
+
+def test_play_card_draw_four():
+    juego = Game("test")
+    juego.add_player("A")
+    juego.add_player("B")
+    juego.add_player("C")
+    juego.start_game()
+    from app.game.card_logic import insert_card
+    juego.player_hands["A"] = type(juego.player_hands["A"])()
+    insert_card(juego.player_hands["A"], "+4 negro")
+    insert_card(juego.player_hands["A"], "05 rojo")
+    juego.discard_pile = type(juego.discard_pile)()
+    juego.discard_pile.push("05 azul")
+    initial_b = juego.get_state()["hands_count"]["B"]
+    estado = juego.play_card("A", "+4 negro")
+    assert "error" not in estado
+    assert juego.get_state()["hands_count"]["B"] == initial_b + 4
+    assert juego.get_state()["current_turn"] == "C"
+
+def test_play_card_draw_four_with_color_change():
+    juego = Game("test")
+    juego.add_player("A")
+    juego.add_player("B")
+    juego.add_player("C")
+    juego.start_game()
+    from app.game.card_logic import insert_card
+    juego.player_hands["A"] = type(juego.player_hands["A"])()
+    insert_card(juego.player_hands["A"], "+4 negro")
+    insert_card(juego.player_hands["A"], "05 rojo")
+    juego.discard_pile = type(juego.discard_pile)()
+    juego.discard_pile.push("05 azul")
+    initial_b = juego.get_state()["hands_count"]["B"]
+    estado = juego.play_card("A", "+4 negro", "rojo")
+    assert "error" not in estado
+    assert juego.get_state()["hands_count"]["B"] == initial_b + 4
+    assert juego.get_state()["current_turn"] == "C"
+    assert "+4 rojo" in juego.discard_pile.peek()
+
+def test_play_card_draw_two_reversed_direction():
+    juego = Game("test")
+    juego.add_player("A")
+    juego.add_player("B")
+    juego.add_player("C")
+    juego.start_game()
+    from app.game.card_logic import insert_card
+    juego.player_hands["A"] = type(juego.player_hands["A"])()
+    insert_card(juego.player_hands["A"], "+2 verde")
+    insert_card(juego.player_hands["A"], "05 verde")
+    juego.discard_pile = type(juego.discard_pile)()
+    juego.discard_pile.push("03 verde")
+    juego.reverse_count = 1
+    initial_c = juego.get_state()["hands_count"]["C"]
+    estado = juego.play_card("A", "+2 verde")
+    assert "error" not in estado
+    assert juego.get_state()["hands_count"]["C"] == initial_c + 2
+    assert juego.get_state()["current_turn"] == "B"
+
+def test_play_card_draw_generates_cards_when_draw_pile_empty():
+    juego = Game("test")
+    juego.add_player("A")
+    juego.add_player("B")
+    juego.add_player("C")
+    juego.start_game()
+    from app.game.card_logic import insert_card
+    juego.player_hands["A"] = type(juego.player_hands["A"])()
+    insert_card(juego.player_hands["A"], "+2 verde")
+    insert_card(juego.player_hands["A"], "05 verde")
+    juego.discard_pile = type(juego.discard_pile)()
+    juego.discard_pile.push("03 verde")
+    juego.draw_pile.clear()
+    initial_b = juego.get_state()["hands_count"]["B"]
+    estado = juego.play_card("A", "+2 verde")
+    assert "error" not in estado
+    assert juego.get_state()["hands_count"]["B"] == initial_b + 2
+
 def test_get_state_structure():
     juego = Game("test")
     juego.add_player("A")

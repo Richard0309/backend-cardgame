@@ -102,46 +102,54 @@ class Game:
     def play_card(self, player_name: str, card_to_play: str, new_color: str = None) -> dict:
         if not self.is_active or self.winner:
             return {"error": "El juego no está activo."}
-            
+
         current_turn = self.players.peek_front()
         if player_name != current_turn:
             return {"error": "No es tu turno."}
-            
+
         hand = self.player_hands[player_name]
         top_card = self.discard_pile.peek()
-        
-        # Totation function for search selected card
+
         if not logic.remove_played_card(hand, card_to_play):
             return {"error": "La carta no existe en tu baraja."}
-            
-        # Validated compatibility
+
         if not logic.is_card_playable(card_to_play, top_card):
-            # Si hace trampa y tira una carta que no va, se la devolvemos a la mano
             logic.insert_card(hand, card_to_play)
             return {"error": "Carta no compatible con la mesa."}
-            
-        # Cases  of comodin with change color
-        # (El frontend enviaría: {"action": "play_card", "card_id": "cc negro", "new_color": "rojo"})
+
+        draw_count = 0
+        if logic.is_draw_two(card_to_play):
+            draw_count = 2
+        elif logic.is_wild_draw_four(card_to_play):
+            draw_count = 4
+
         if ("cc" in card_to_play or "+4" in card_to_play) and new_color:
             card_to_play = f"{card_to_play.split()[0]} {new_color}"
 
         self.discard_pile.push(card_to_play)
-        
+
         if hand.is_empty():
             self.winner = player_name
             self.is_active = False
             return self.get_state()
-            
-        # Reverse manage
+
         if "cd" in card_to_play:
             self.reverse_count += 1
-            
-        # Manage cancel turno (ct)
+
+        if draw_count > 0:
+            self.rotate_turn()
+            affected = self.players.peek_front()
+            for _ in range(draw_count):
+                if self.draw_pile.is_empty():
+                    self.draw_pile.enqueue(generate_random_card()["id"])
+                drawn = self.draw_pile.dequeue()
+                logic.insert_card(self.player_hands[affected], drawn)
+
         if "ct" in card_to_play:
-            self.rotate_turn() 
-            
+            self.rotate_turn()
+
         self.rotate_turn()
-        
+
         return self.get_state()
 
 
