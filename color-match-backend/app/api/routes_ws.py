@@ -61,6 +61,17 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, player_name: st
                         "event": "state_update",
                         "state": new_state_or_error
                     }, room_id)
+            elif action =="draw_card":
+                new_state_or_error=game.draw_card(player_name)
+                if "error" in new_state_or_error:
+                    await manager.send_personal_message(new_state_or_error, websocket)
+                else:
+                    await manager.broadcast_to_room({
+                        "event": "state_update",
+                        "state": new_state_or_error
+                    }, room_id)
+
+
 
     except WebSocketDisconnect:
         manager.disconnect(websocket, room_id)

@@ -16,18 +16,28 @@ Allí se implementaron los TDAS en Python base. Este backend los integra en un s
 color-match-backend/
 ├── app/
 │   ├── main.py                     # Punto de entrada FastAPI
+│   ├── core/
+│   │   └── config.py               # Configuración (pendiente)
 │   ├── api/
-│   │   └── routes_ws.py            # Endpoint WebSocket (/ws/room/{id}/{player})
+│   │   ├── routes_ws.py            # Endpoint WebSocket (/ws/room/{id}/{player})
+│   │   ├── routes_http.py          # Rutas HTTP (pendiente)
+│   │   └── dependencies.py         # Dependencias FastAPI (pendiente)
 │   ├── game/
+│   │   ├── __init__.py             # Re-exports del paquete game
 │   │   ├── circular_queue.py       # Cola circular (doblemente enlazada)
 │   │   ├── linear_queue.py         # Cola lineal (FIFO)
 │   │   ├── stack.py                # Pila (LIFO)
+│   │   ├── models_tda.py           # Modelos de datos (pendiente)
 │   │   ├── deck_generator.py       # Generación aleatoria de cartas
 │   │   ├── card_logic.py           # Validación de jugadas
-│   │   └── engine.py               # Motor del juego (Game)
+│   │   ├── engine.py               # Motor del juego (Game)
+│   │   └── state.py                # Estado del juego (pendiente)
+│   ├── services/
+│   │   └── supabase_client.py      # Cliente Supabase (pendiente)
 │   └── websockets/
 │       └── connection_manager.py   # Gestor de conexiones WebSocket
 └── tests/
+    ├── test_card_logic.py          # Tests de lógica de cartas
     ├── test_tdas.py                # Tests de estructuras
     ├── test_engine.py              # Tests del motor
     └── test_websockets.py          # Tests WebSocket
@@ -79,7 +89,14 @@ El servidor iniciará en `http://localhost:8000`.
 pytest tests/ -v
 ```
 
-Actualmente **6 tests** que cubren: TDAs (cola circular, pila), motor del juego (inicialización, reparto de cartas), y conexión WebSocket (join y broadcast).
+Actualmente **54 tests** distribuidos en 4 archivos:
+
+| Archivo | Tests | Cobertura |
+|---|---|---|
+| `tests/test_card_logic.py` | 25 | `insert_card`, `find_card`, `remove_played_card`, `is_card_playable` (exacto, comodín, mismo valor, mismo color, incompatible), `is_draw_two`, `is_skip`, `is_wild_draw_four`, `is_wild`, `is_direction_reversed` |
+| `tests/test_tdas.py` | 3 | `CircularQueue` (enqueue, rotación), `Stack` (push/pop/peek) |
+| `tests/test_engine.py` | 18 | `add_player` (máximo, partida activa), `start_game` (éxito, sin jugadores), `rotate_turn` (normal, reversa), `draw_card` (válido, no turno, inactivo), `play_card` (válido, no turno, inactivo, no en mano, incompatible, reverse, skip, comodín, victoria), `get_state` |
+| `tests/test_websockets.py` | 6 | Conexión y broadcast, sala llena, juego empezado rechaza, play/draw card vía WebSocket, desconexión |
 
 ---
 
@@ -90,9 +107,10 @@ Conectar a: `/ws/room/{room_id}/{player_name}`
 ### Cliente → Servidor
 
 | Acción | Payload |
-|---|---|
+|---|---|---|
 | Iniciar partida | `{"action": "start_game"}` |
 | Jugar carta | `{"action": "play_card", "card_id": "03 rojo"}` |
+| Robar carta | `{"action": "draw_card"}` |
 
 ### Servidor → Cliente
 
@@ -123,11 +141,13 @@ Cada carta se representa como `"{tipo} {color}"`. Ejemplos:
 ## Estado del proyecto
 
 - [x] TDAs funcionales (CircularQueue, Stack, LinearQueue)
-- [x] Motor de juego básico (inicio, turnos, validación)
-- [x] WebSockets con broadcast en tiempo real
-- [ ] Remover carta de la mano al jugarla
-- [ ] Mazo de robo (draw pile)
-- [ ] Efectos especiales (+2, salto, +4, cambio de color)
+- [x] Motor de juego completo (inicio, turnos, validación, robo, reverse, skip, comodín con cambio de color, victoria)
+- [x] Remover carta de la mano al jugarla
+- [x] Mazo de robo (draw pile) con generación dinámica
+- [x] Efectos especiales: reverse, skip, comodín con cambio de color
+- [x] WebSockets con broadcast en tiempo real (con soporte `skip` para excluir al emisor)
+- [x] Suite de tests (54 tests)
+- [ ] Efectos pendientes: +2, +4 (wild draw four)
 - [ ] Persistencia con Supabase
 - [ ] Rutas HTTP REST
 - [ ] Autenticación

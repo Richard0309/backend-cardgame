@@ -1,4 +1,4 @@
-from app.game import CircularQueue
+from app.game.circular_queue import CircularQueue
 
 # Functions for manipulation to cards
 def insert_card(deck: CircularQueue, card: str):
@@ -28,6 +28,28 @@ def find_card(deck: CircularQueue, target_card: str) -> str | None:
         found_card = deck.peek_front()
         
     return found_card
+
+def remove_played_card(deck: CircularQueue, target_card: str) -> bool:
+    """
+    Rota la cola circular hasta que la carta objetivo esté al frente,
+    y luego usa dequeue_front() para eliminarla.
+    """
+    if deck.is_empty():
+        return False
+
+    count = len(deck.to_list())
+    rotations = 0
+
+    while deck.peek_front() != target_card and rotations < count:
+        card = deck.dequeue_front()
+        deck.enqueue_rear(card)
+        rotations += 1
+
+    if deck.peek_front() == target_card:
+        deck.dequeue_front()
+        return True
+
+    return False
 
 # Logic game
 def is_card_playable(played_card: str, top_card: str) -> bool:

@@ -15,6 +15,9 @@ class Game:
         self.players = CircularQueue()       # Circular Queue for turns of platers
         self.discard_pile = Stack()          # Stack for carts of table
         
+        # --- Deck for take carts ---
+        self.draw_pile = LinearQueue()
+
         #Diccionary with name of platers
         self.player_hands: Dict[str, CircularQueue] = {} 
         
@@ -69,8 +72,34 @@ class Game:
             player = self.players.dequeue_front()
             self.players.enqueue_rear(player)
 
+
+    # --- Draw carts ---
+    def draw_card(self, player_name: str) -> dict:
+        """A player cant draw carts"""
+        if not self.is_active or self.winner:
+            return {"error": "El juego no está activo."}
+            
+        current_turn = self.players.peek_front()
+        if player_name != current_turn:
+            return {"error": "No es tu turno."}
+            
+        # VERIFY is central deck is empty
+        if self.draw_pile.is_empty():
+            nueva_carta = generate_random_card()["id"]
+            self.draw_pile.enqueue(nueva_carta)
+            
+        # DRAW for central queue
+        drawn_card = self.draw_pile.dequeue()
+        
+        # Insert in to the deck of player that draw
+        logic.insert_card(self.player_hands[player_name], drawn_card)
+        
+        
+        self.rotate_turn()
+        
+        return self.get_state()
+
     def play_card(self, player_name: str, card_to_play: str, new_color: str = None) -> dict:
-        """Normal logic when a pleyer put a card"""
         if not self.is_active or self.winner:
             return {"error": "El juego no está activo."}
             
@@ -81,35 +110,40 @@ class Game:
         hand = self.player_hands[player_name]
         top_card = self.discard_pile.peek()
         
-        # Card validation in hand
-        found_card = logic.find_card(hand, card_to_play)
-        if not found_card:
+        # Totation function for search selected card
+        if not logic.remove_played_card(hand, card_to_play):
             return {"error": "La carta no existe en tu baraja."}
             
-        # Compatibility validation
+        # Validated compatibility
         if not logic.is_card_playable(card_to_play, top_card):
-            return {"error": "Carta no compatible."}
+            # Si hace trampa y tira una carta que no va, se la devolvemos a la mano
+            logic.insert_card(hand, card_to_play)
+            return {"error": "Carta no compatible con la mesa."}
             
-        # Delete of the deck and put on the desk
-        # (Aquí requeriremos una función extra en tu TDA para quitar una carta específica, 
-        # o rotar hasta ella y hacer dequeue. Por ahora asumimos que se quita).
+        # Cases  of comodin with change color
+        # (El frontend enviaría: {"action": "play_card", "card_id": "cc negro", "new_color": "rojo"})
+        if ("cc" in card_to_play or "+4" in card_to_play) and new_color:
+            card_to_play = f"{card_to_play.split()[0]} {new_color}"
+
         self.discard_pile.push(card_to_play)
         
-        # Win condition
         if hand.is_empty():
             self.winner = player_name
             self.is_active = False
             return self.get_state()
             
-        # Comodines(+2, +4, saltos, reverse)
-        # Integration of  logic.is_draw_two, logic.is_skip, etc.
-        if logic.is_direction_reversed(1) if "cd" in card_to_play else False:
+        # Reverse manage
+        if "cd" in card_to_play:
             self.reverse_count += 1
             
-        # 6. Rotar turno
+        # Manage cancel turno (ct)
+        if "ct" in card_to_play:
+            self.rotate_turn() 
+            
         self.rotate_turn()
         
         return self.get_state()
+
 
     def get_state(self) -> dict:
         """Full state of the game in JSON format."""
