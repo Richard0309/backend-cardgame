@@ -25,8 +25,8 @@ class CircularQueue:
             self.head = new_node
             self.tail = new_node
         else:
-            self.tail.next = self.head
             new_node.prev = self.tail
+            new_node.next = self.head
             self.tail.next = new_node
             self.head.prev = new_node
             self.tail = new_node
